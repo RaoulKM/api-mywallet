@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "7f774094-7adc-45be-91d0-daf1a6d5c413",
+    "_postman_id": "88b2e43c-227c-43d3-9817-5ad688ecec1a",
     "name": "MyWallet API v1",
     "description": "MyWallet backend (Laravel). Run folders in order: Auth > Profile > Savings > Transfers > History. Set `lang` to en or fr to switch the language of messages and errors. All errors have the shape {success:false, error:{code, message, status, details}}; codes are listed in config/errors.php.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -1462,6 +1462,109 @@
       "name": "4. Transfers",
       "description": "",
       "item": [
+        {
+          "name": "Recipient lookup (MoMo account holder name)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Locale",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/transfers/recipient?phone={{recipient_phone}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transfers",
+                "recipient"
+              ],
+              "query": [
+                {
+                  "key": "phone",
+                  "value": "{{recipient_phone}}"
+                }
+              ]
+            },
+            "description": "Returns the MoMo account holder's name (momo_status found / not_found / unavailable) and whether the number is a MyWallet user. Only the name is returned; birth date and gender from MoMo are never stored. Cached 30 min. 40 calls/min.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Recent recipients",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Locale",
+                "value": "{{lang}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/transfers/recipients/recent",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "transfers",
+                "recipients",
+                "recent"
+              ]
+            },
+            "description": "Last 8 distinct people the user sent money to (for the contact picker).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                ]
+              }
+            }
+          ]
+        },
         {
           "name": "Preview (recipient + fee)",
           "request": {

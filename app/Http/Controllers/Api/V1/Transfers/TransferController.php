@@ -8,7 +8,9 @@ use App\Http\Resources\Transfers\TransferResource;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Services\TransferService;
+use App\Services\MoMo\MoMoClient;
 use App\Support\Phone;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Http\Request;
 
 class TransferController extends Controller
@@ -25,13 +27,58 @@ class TransferController extends Controller
 
         return response()->json([
             'recipient_phone' => $phone,
-            'recipient_name' => $recipient?->full_name,
+            'recipient_name' => Cache::get('momo.holder.'.sha1($phone))['name'] ?? $recipient?->full_name,
             'is_mywallet_user' => (bool) $recipient,
             'amount' => (float) $data['amount'],
             'fee' => $fee,
             'total' => (float) $data['amount'] + $fee,
             'currency' => config('mywallet.currency'),
         ]);
+    }
+
+    /**
+     * Looks up a recipient while the number is typed: MyWallet account and MoMo account holder name.
+     * The name is shown to the sender to confirm before paying.
+     */
+    public function recipient(Request $request, MoMoClient $momo)
+    {
+        $data = $request->validate(['phone' => 'required|string|max:20']);
+        $phone = Phone::normalize($data['phone']);
+        if (! Phone::isValid($phone)) {
+            throw new ApiException('INVALID_RECIPIENT_PHONE');
+        }
+        if ($phone === $request->user()->phone) {
+            throw new ApiException('SELF_TRANSFER');
+        }
+
+        $user = User::where('phone', $phone)->where('status', 'active')->first();
+        $holder = Cache::remember('momo.holder.'.sha1($phone), now()->addMinutes(30), fn () => $momo->accountHolder($phone));
+        if ($holder['status'] === 'unavailable') {
+            Cache::forget('momo.holder.'.sha1($phone)); // retry next time
+        }
+
+        return response()->json([
+            'phone' => $phone,
+            'momo_status' => $holder['status'],
+            'momo_name' => $holder['name'] ?? null,
+            'mywallet_name' => $user?->full_name,
+            'is_mywallet_user' => (bool) $user,
+            'name' => $holder['name'] ?? $user?->full_name,
+        ]);
+    }
+
+    /** Last people the user sent money to (for the contact picker). */
+    public function recentRecipients(Request $request)
+    {
+        $rows = Transfer::where('sender_id', $request->user()->id)
+            ->latest('created_at')->limit(60)->get(['recipient_msisdn', 'recipient_name', 'created_at'])
+            ->unique('recipient_msisdn')->take(8)->values();
+
+        return response()->json(['data' => $rows->map(fn ($t) => [
+            'phone' => $t->recipient_msisdn,
+            'name' => $t->recipient_name,
+            'last_sent_at' => $t->created_at,
+        ])]);
     }
 
     public function store(Request $request)

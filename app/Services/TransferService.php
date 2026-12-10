@@ -52,7 +52,7 @@ class TransferService
             'recipient_id' => $recipient?->id,
             'sender_msisdn' => $sender->phone,
             'recipient_msisdn' => $recipientPhone,
-            'recipient_name' => $recipient?->full_name,
+            'recipient_name' => $recipient?->full_name ?? (\Illuminate\Support\Facades\Cache::get('momo.holder.'.sha1($recipientPhone))['name'] ?? null),
             'amount' => $amount,
             'fee' => $fee,
             'currency' => config('mywallet.currency'),

@@ -89,6 +89,39 @@ class MoMoClient
         return $response->successful() ? [...$response->json(), 'http' => $response->status()] : null;
     }
 
+    /**
+     * Name of the MoMo account holder behind a number (KYC "basic user info").
+     * Returns ['status' => 'found', 'name' => 'Awa Ngono', ...] / ['status' => 'not_found'] / ['status' => 'unavailable'].
+     * Only the name is logged back: the rest of the profile (birth date, gender) is never stored.
+     */
+    public function accountHolder(string $msisdn): array
+    {
+        foreach (['disbursement', 'collection'] as $product) {
+            if (! $this->isConfigured($product)) {
+                continue;
+            }
+            $path = "/$product/v1_0/accountholder/msisdn/$msisdn/basicuserinfo";
+            $started = microtime(true);
+            try {
+                $response = $this->http($product)->get($this->url($path));
+            } catch (\Throwable) {
+                continue;
+            }
+            $given = trim((string) $response->json('given_name'));
+            $family = trim((string) $response->json('family_name'));
+            $this->log(null, $product, 'GET', $path, null, $response, $started, true);
+
+            if ($response->successful() && ($given !== '' || $family !== '')) {
+                return ['status' => 'found', 'name' => trim(\Illuminate\Support\Str::title(mb_strtolower("$given $family")))];
+            }
+            if (in_array($response->status(), [404, 400], true)) {
+                return ['status' => 'not_found'];
+            }
+        }
+
+        return ['status' => 'unavailable'];
+    }
+
     /** Account balance of a product (diagnostics / admin). Returns [http status, body]. */
     public function balance(string $product = 'disbursement'): array
     {
