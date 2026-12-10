@@ -69,6 +69,8 @@ return [
     'CHALLENGE_EXPIRED' => ['status' => 401, 'en' => 'Your session expired. Please sign in again.', 'fr' => 'Session expirée. Reconnectez-vous.'],
     'INVALID_2FA_CODE' => ['status' => 401, 'en' => 'Incorrect verification code.', 'fr' => 'Code de vérification incorrect.'],
     'INVITATION_INVALID' => ['status' => 422, 'en' => 'This invitation is invalid or has expired.', 'fr' => 'Invitation invalide ou expirée.'],
+    'ADMIN_INVALID_PASSWORD' => ['status' => 422, 'en' => 'Incorrect password.', 'fr' => 'Mot de passe incorrect.'],
+    'RESET_TOKEN_INVALID' => ['status' => 422, 'en' => 'This reset link is invalid or has expired. Ask for a new one.', 'fr' => 'Ce lien de réinitialisation est invalide ou a expiré. Demandez-en un nouveau.'],
     'SUPER_ADMIN_ONLY' => ['status' => 403, 'en' => 'Reserved for super administrators.', 'fr' => 'Réservé aux super administrateurs.'],
     'CANNOT_DISABLE_SELF' => ['status' => 422, 'en' => 'You cannot disable your own account.', 'fr' => 'Impossible de vous désactiver vous-même.'],
 ];

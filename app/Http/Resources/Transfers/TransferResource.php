@@ -23,6 +23,7 @@ class TransferResource extends JsonResource
             'status_label' => __('statuses.transfer.'.$this->status),
             'disbursement_attempts' => $this->disbursement_attempts,
             'failure_reason' => $this->failure_reason,
+            'failure_message' => \App\Support\MoMoReason::message($this->failure_reason),
             'created_at' => $this->created_at,
             'collected_at' => $this->collected_at,
             'completed_at' => $this->completed_at,

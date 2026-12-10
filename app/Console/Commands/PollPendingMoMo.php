@@ -14,12 +14,18 @@ class PollPendingMoMo extends Command
     public function handle(MoMoOperationService $service): int
     {
         $ops = MoMoOperation::where('status', 'PENDING')
-            ->where('created_at', '<', now()->subSeconds(30))
-            ->where(fn ($q) => $q->whereNull('last_polled_at')->orWhere('last_polled_at', '<', now()->subMinute()))
+            ->where('created_at', '<', now()->subSeconds(10))
+            ->where(fn ($q) => $q->whereNull('last_polled_at')->orWhere('last_polled_at', '<', now()->subSeconds(20)))
             ->orderBy('id')->limit((int) $this->option('limit'))->get();
 
         foreach ($ops as $op) {
-            $op = $service->refresh($op);
+            try {
+                $op = $service->refresh($op);
+            } catch (\Throwable $e) {
+                report($e);
+                $this->error("{$op->external_id}: ".$e->getMessage());
+                continue;
+            }
             $this->line("{$op->external_id} ({$op->product}) → {$op->status}");
         }
         $this->info($ops->count().' operation(s) checked.');

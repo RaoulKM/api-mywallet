@@ -20,11 +20,15 @@ class PollMoMoOperation implements ShouldQueue
             return;
         }
 
-        $op = $service->refresh($op);
+        try {
+            $op = $service->refresh($op);
+        } catch (\Throwable $e) {
+            report($e); // never lose the polling chain
+        }
 
-        if (! $op->isFinal()) {
-            // intervalle croissant : 15 s, 30 s, 45 s… plafonné à 5 min
-            $delay = min(300, config('momo.poll_interval') * max(1, $op->poll_count));
+        if (! $op->fresh()->isFinal()) {
+            // growing interval: 5 s, 10 s, 15 s... capped at 60 s
+            $delay = min(60, config('momo.poll_interval') * max(1, $op->poll_count));
             self::dispatch($op->id)->delay(now()->addSeconds($delay));
         }
     }

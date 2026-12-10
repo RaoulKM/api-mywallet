@@ -30,7 +30,8 @@ class DocumentController extends Controller
             return response()->view('documents.receipt', $data);
         }
 
-        return Pdf::loadView('documents.receipt', $data)->setPaper('a4')->download('receipt-'.$reference.'.pdf');
+        // compact ticket format (about 125 x 230 mm) instead of A4
+        return Pdf::loadView('documents.receipt', $data)->setPaper([0, 0, 354, $data['kind'] === 'transfer' ? 652 : 540])->download('receipt-'.$reference.'.pdf');
     }
 
     public function statement(Request $request)

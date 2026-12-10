@@ -7,4 +7,5 @@ Route::prefix('admins')->name('admins.')->group(function () {
     Route::get('/', [AdminController::class, 'index'])->name('index');
     Route::post('invite', [AdminController::class, 'invite'])->name('invite');
     Route::post('{admin}/disable', [AdminController::class, 'disable'])->name('disable');
+    Route::post('{admin}/send-password-reset', [AdminController::class, 'sendPasswordReset'])->name('send-password-reset');
 });

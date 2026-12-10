@@ -1,6 +1,13 @@
 <?php
 
 return [
+    // Currency shown and stored everywhere (app, PDF, admin). The MoMo API currency is separate
+    // (config/momo.php): the MTN sandbox only accepts EUR, production uses XAF.
+    'currency' => env('APP_CURRENCY', 'XAF'),
+
+    // Public URL of the admin app (password reset links in e-mails)
+    'admin_url' => env('ADMIN_APP_URL', 'http://localhost:3001'),
+
     'otp' => [
         'length' => 6,
         'ttl_minutes' => 5,
@@ -26,7 +33,7 @@ return [
         'fees.transfer_percent' => 0,
         'fees.transfer_fixed' => 0,
         'momo.max_disbursement_attempts' => 3,
-        'momo.poll_timeout_minutes' => 10,
+        'momo.poll_timeout_minutes' => 5,
         'momo.max_refund_attempts' => 3,
     ],
 ];

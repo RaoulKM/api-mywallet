@@ -21,6 +21,7 @@ class SavingsTransactionResource extends JsonResource
             'is_auto' => $this->is_auto,
             'balance_after' => $this->balance_after !== null ? (float) $this->balance_after : null,
             'failure_reason' => $this->failure_reason,
+            'failure_message' => \App\Support\MoMoReason::message($this->failure_reason),
             'created_at' => $this->created_at,
             'completed_at' => $this->completed_at,
         ];

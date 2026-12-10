@@ -22,7 +22,7 @@ class DashboardController extends Controller
             ->groupBy('day')->orderBy('day')->get();
 
         return response()->json([
-            'currency' => config('momo.currency'),
+            'currency' => config('mywallet.currency'),
             'users' => [
                 'total' => User::count(),
                 'active' => User::where('status', 'active')->count(),

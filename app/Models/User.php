@@ -54,6 +54,26 @@ class User extends Authenticatable
         return Hash::check($pin, $this->pin);
     }
 
+    /** Checks the PIN with the shared lockout (login, balance reveal): N failures lock it for X minutes. */
+    public function attemptPin(string $pin): bool
+    {
+        if ($this->pin_locked_until?->isFuture()) {
+            throw new \App\Exceptions\ApiException('PIN_LOCKED', ['time' => $this->pin_locked_until->format('H:i')]);
+        }
+        if (! $this->checkPin($pin)) {
+            $attempts = $this->pin_failed_attempts + 1;
+            $this->forceFill([
+                'pin_failed_attempts' => $attempts,
+                'pin_locked_until' => $attempts >= config('mywallet.pin.max_attempts') ? now()->addMinutes(config('mywallet.pin.lock_minutes')) : null,
+            ])->save();
+
+            return false;
+        }
+        $this->forceFill(['pin_failed_attempts' => 0, 'pin_locked_until' => null])->save();
+
+        return true;
+    }
+
     public function isActive(): bool
     {
         return $this->status === 'active';

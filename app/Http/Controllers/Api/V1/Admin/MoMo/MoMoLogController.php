@@ -32,4 +32,12 @@ class MoMoLogController extends Controller
     {
         return $operation->load('logs', 'operable');
     }
+
+    /** Re-asks MoMo for the status of one operation right now. */
+    public function refresh(MoMoOperation $operation)
+    {
+        $operation = app(\App\Services\MoMo\MoMoOperationService::class)->refresh($operation);
+
+        return $operation->load('logs');
+    }
 }

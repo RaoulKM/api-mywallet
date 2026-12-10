@@ -57,4 +57,17 @@ class AuthTest extends TestCase
         }
         $this->postJson('/api/v1/auth/login', ['phone' => '237670000010', 'pin' => '1234'])->assertStatus(423);
     }
+
+    public function test_pin_reveals_balance_and_locks_after_failures(): void
+    {
+        $user = \App\Models\User::factory()->create(['pin' => '2580']);
+        \Laravel\Sanctum\Sanctum::actingAs($user, ['user']);
+
+        $this->postJson('/api/v1/me/pin/verify', ['pin' => '2580'])->assertOk()->assertJsonPath('verified', true);
+        $this->postJson('/api/v1/me/pin/verify', ['pin' => '1111'])->assertStatus(422)->assertJsonPath('error.details.attempts_left', 4);
+        foreach (range(1, 4) as $i) {
+            $this->postJson('/api/v1/me/pin/verify', ['pin' => '1111']);
+        }
+        $this->postJson('/api/v1/me/pin/verify', ['pin' => '2580'])->assertStatus(423)->assertJsonPath('error.code', 'PIN_LOCKED');
+    }
 }

@@ -78,7 +78,7 @@ class ReportController extends Controller
 
         return [
             'period' => ['from' => $start->toDateString(), 'to' => $end->toDateString()],
-            'currency' => config('momo.currency'),
+            'currency' => config('mywallet.currency'),
             'users' => [
                 'new' => User::query()->tap($in)->count(),
                 'total_end_of_period' => User::where('created_at', '<=', $end)->count(),

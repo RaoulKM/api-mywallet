@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "a11f61f4-d572-4e9a-8a33-5ab5d42538e2",
+    "_postman_id": "7f774094-7adc-45be-91d0-daf1a6d5c413",
     "name": "MyWallet API v1",
     "description": "MyWallet backend (Laravel). Run folders in order: Auth > Profile > Savings > Transfers > History. Set `lang` to en or fr to switch the language of messages and errors. All errors have the shape {success:false, error:{code, message, status, details}}; codes are listed in config/errors.php.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -773,6 +773,68 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('2xx or 422 (same PIN refused)', () => pm.expect([200,422]).to.include(pm.response.code));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Verify PIN (reveal balance)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Accept",
+                "value": "application/json"
+              },
+              {
+                "key": "X-Locale",
+                "value": "{{lang}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/me/pin/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "pin",
+                "verify"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"pin\": \"{{pin}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('status 200', () => pm.response.to.have.status(200));"
                 ]
               }
             }
@@ -2045,7 +2107,7 @@
       "description": "",
       "item": [
         {
-          "name": "Auth (2FA)",
+          "name": "Auth (e-mail code)",
           "description": "",
           "item": [
             {
@@ -2077,7 +2139,7 @@
                     "login"
                   ]
                 },
-                "description": "First sign-in returns secret + otpauth_url: add it to an authenticator app, then send the 6-digit code.",
+                "description": "Sends a 6-digit code by e-mail (in dev, also returned as dev_code). Add header X-Admin-Device: {{admin_device}} to skip the code on a trusted device.",
                 "body": {
                   "mode": "raw",
                   "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"password\": \"{{admin_password}}\"\n}",
@@ -2098,15 +2160,14 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test('status 200', () => pm.response.to.have.status(200));",
-                      "const j = pm.response.json(); pm.collectionVariables.set('admin_challenge', j.challenge);",
-                      "if (j.secret) console.log('2FA setup: add this secret to Google Authenticator', j.secret, j.otpauth_url);"
+                      "const j = pm.response.json(); if (j.challenge) pm.collectionVariables.set('admin_challenge', j.challenge); if (j.dev_code) pm.collectionVariables.set('admin_code', j.dev_code); if (j.token) pm.collectionVariables.set('admin_token', j.token);"
                     ]
                   }
                 }
               ]
             },
             {
-              "name": "Two-factor code",
+              "name": "Verify e-mail code",
               "request": {
                 "method": "POST",
                 "header": [
@@ -2124,20 +2185,20 @@
                   }
                 ],
                 "url": {
-                  "raw": "{{base_url}}/admin/auth/two-factor",
+                  "raw": "{{base_url}}/admin/auth/verify",
                   "host": [
                     "{{base_url}}"
                   ],
                   "path": [
                     "admin",
                     "auth",
-                    "two-factor"
+                    "verify"
                   ]
                 },
-                "description": "Put the current 6-digit code from your authenticator app in the admin_totp variable.",
+                "description": "trust_device=true returns device_token: no code for 30 days on this device.",
                 "body": {
                   "mode": "raw",
-                  "raw": "{\n  \"challenge\": \"{{admin_challenge}}\",\n  \"code\": \"{{admin_totp}}\"\n}",
+                  "raw": "{\n  \"challenge\": \"{{admin_challenge}}\",\n  \"code\": \"{{admin_code}}\",\n  \"trust_device\": true\n}",
                   "options": {
                     "raw": {
                       "language": "json"
@@ -2155,7 +2216,238 @@
                     "type": "text/javascript",
                     "exec": [
                       "pm.test('status 200', () => pm.response.to.have.status(200));",
-                      "pm.collectionVariables.set('admin_token', pm.response.json().token);"
+                      "const j = pm.response.json(); pm.collectionVariables.set('admin_token', j.token); if (j.device_token) pm.collectionVariables.set('admin_device', j.device_token);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Resend code",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Locale",
+                    "value": "{{lang}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/admin/auth/verify/resend",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "auth",
+                    "verify",
+                    "resend"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"challenge\": \"{{admin_challenge}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Forgot password",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Locale",
+                    "value": "{{lang}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/admin/auth/password/forgot",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "auth",
+                    "password",
+                    "forgot"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{admin_email}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 200', () => pm.response.to.have.status(200));",
+                      "const j = pm.response.json(); if (j.dev_token) pm.collectionVariables.set('admin_reset_token', j.dev_token);"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Reset password",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Locale",
+                    "value": "{{lang}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/admin/auth/password/reset",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "auth",
+                    "password",
+                    "reset"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"email\": \"{{admin_email}}\",\n  \"token\": \"{{admin_reset_token}}\",\n  \"password\": \"{{admin_password}}\",\n  \"password_confirmation\": \"{{admin_password}}\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Change my password",
+              "request": {
+                "method": "PUT",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Locale",
+                    "value": "{{lang}}"
+                  },
+                  {
+                    "key": "Content-Type",
+                    "value": "application/json"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/admin/auth/password",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "auth",
+                    "password"
+                  ]
+                },
+                "description": "",
+                "body": {
+                  "mode": "raw",
+                  "raw": "{\n  \"current_password\": \"{{admin_password}}\",\n  \"password\": \"a-new-strong-password\",\n  \"password_confirmation\": \"a-new-strong-password\"\n}",
+                  "options": {
+                    "raw": {
+                      "language": "json"
+                    }
+                  }
+                },
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
                     ]
                   }
                 }
@@ -3234,6 +3526,57 @@
               ]
             },
             {
+              "name": "Re-check operation at MoMo now",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Locale",
+                    "value": "{{lang}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/admin/momo/operations/1/refresh",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "momo",
+                    "operations",
+                    "1",
+                    "refresh"
+                  ]
+                },
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
               "name": "Audit trail",
               "request": {
                 "method": "GET",
@@ -3531,6 +3874,56 @@
                     "admins",
                     "2",
                     "disable"
+                  ]
+                },
+                "description": "",
+                "auth": {
+                  "type": "bearer",
+                  "bearer": [
+                    {
+                      "key": "token",
+                      "value": "{{admin_token}}",
+                      "type": "string"
+                    }
+                  ]
+                }
+              },
+              "event": [
+                {
+                  "listen": "test",
+                  "script": {
+                    "type": "text/javascript",
+                    "exec": [
+                      "pm.test('status 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));"
+                    ]
+                  }
+                }
+              ]
+            },
+            {
+              "name": "Send password reset to an admin (super admin)",
+              "request": {
+                "method": "POST",
+                "header": [
+                  {
+                    "key": "Accept",
+                    "value": "application/json"
+                  },
+                  {
+                    "key": "X-Locale",
+                    "value": "{{lang}}"
+                  }
+                ],
+                "url": {
+                  "raw": "{{base_url}}/admin/admins/2/send-password-reset",
+                  "host": [
+                    "{{base_url}}"
+                  ],
+                  "path": [
+                    "admin",
+                    "admins",
+                    "2",
+                    "send-password-reset"
                   ]
                 },
                 "description": "",
@@ -3874,7 +4267,15 @@
       "value": ""
     },
     {
-      "key": "admin_totp",
+      "key": "admin_code",
+      "value": ""
+    },
+    {
+      "key": "admin_device",
+      "value": ""
+    },
+    {
+      "key": "admin_reset_token",
       "value": ""
     },
     {

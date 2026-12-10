@@ -15,7 +15,7 @@ class AdminController extends Controller
 {
     public function index(Request $request)
     {
-        return Admin::latest()->get(['id', 'name', 'email', 'role', 'status', 'last_login_at', 'two_factor_confirmed_at', 'created_at']);
+        return Admin::latest()->get(['id', 'name', 'email', 'role', 'status', 'last_login_at', 'created_at']);
     }
 
     public function invite(Request $request)
@@ -46,6 +46,20 @@ class AdminController extends Controller
         AdminAuditLog::record($request->user(), 'admin.disable', $admin);
 
         return response()->json(['message' => __('messages.admin_disabled')]);
+    }
+
+    /** Super admin: e-mails a password reset link to an admin. */
+    public function sendPasswordReset(Request $request, Admin $admin)
+    {
+        $this->superAdmin($request);
+        $token = \App\Http\Controllers\Api\V1\Admin\Auth\AuthController::createResetToken($admin);
+        AdminAuditLog::record($request->user(), 'admin.password.reset_sent', $admin);
+        $payload = ['message' => __('messages.admin_reset_link_sent')];
+        if (config('mywallet.otp.expose_in_response')) {
+            $payload['dev_token'] = $token;
+        }
+
+        return response()->json($payload);
     }
 
     private function superAdmin(Request $request): void

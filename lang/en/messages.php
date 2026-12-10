@@ -25,4 +25,13 @@ return [
     'momo_transfer_in' => 'MyWallet transfer from :name',
     'momo_refund' => 'MyWallet refund :reference',
     'refund_reason_auto' => 'Payout to recipient failed after :attempts attempts',
+    'admin_reset_link_sent' => "If this address belongs to an active administrator, a reset link has been sent.",
+    'admin_password_reset' => "Password updated. You can sign in.",
+    'admin_password_changed' => "Password changed.",
+    'admin_reset_subject' => "MyWallet back-office: reset your password",
+    'admin_reset_mail' => "Hello :name,\n\nTo choose a new password for the MyWallet back-office, open this link (valid 60 minutes):\n:url\n\nIf you did not ask for it, ignore this e-mail.",
+    'pin_verified' => "PIN confirmed.",
+    'admin_code_subject' => "MyWallet back-office: your verification code",
+    'admin_code_mail' => "Hello :name,\n\nYour MyWallet back-office verification code is: :code\nIt is valid for 10 minutes.\n\nIf you did not try to sign in, change your password.",
+    'admin_code_resent' => "A new code has been sent.",
 ];

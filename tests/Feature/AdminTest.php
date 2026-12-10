@@ -8,27 +8,65 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Sanctum\Sanctum;
-use PragmaRX\Google2FA\Google2FA;
+use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class AdminTest extends TestCase
 {
     use MoMoFake, RefreshDatabase;
 
-    public function test_admin_login_requires_2fa_enrolment(): void
+    public function test_admin_login_sends_email_code_then_trusts_device(): void
     {
+        Mail::fake();
         Admin::create(['name' => 'Boss', 'email' => 'boss@mywallet.test', 'password' => 'motdepasse-solide', 'role' => 'super_admin', 'status' => 'active']);
+        $creds = ['email' => 'boss@mywallet.test', 'password' => 'motdepasse-solide'];
 
-        $r = $this->postJson('/api/v1/admin/auth/login', ['email' => 'boss@mywallet.test', 'password' => 'motdepasse-solide'])
-            ->assertOk()->assertJsonPath('two_factor_setup_required', true);
+        $r = $this->postJson('/api/v1/admin/auth/login', $creds)
+            ->assertOk()->assertJsonPath('verification_required', true)->assertJsonPath('email_hint', 'bo••@mywallet.test');
 
-        $this->postJson('/api/v1/admin/auth/two-factor', ['challenge' => $r->json('challenge'), 'code' => '000000'])->assertStatus(401);
+        $this->postJson('/api/v1/admin/auth/verify', ['challenge' => $r->json('challenge'), 'code' => '000000'])->assertStatus(401);
 
-        $code = (new Google2FA)->getCurrentOtp($r->json('secret'));
-        $token = $this->postJson('/api/v1/admin/auth/two-factor', ['challenge' => $r->json('challenge'), 'code' => $code])
-            ->assertOk()->json('token');
+        $ok = $this->postJson('/api/v1/admin/auth/verify', ['challenge' => $r->json('challenge'), 'code' => $r->json('dev_code'), 'trust_device' => true])
+            ->assertOk()->assertJsonStructure(['token', 'admin', 'device_token']);
+        $this->withToken($ok->json('token'))->getJson('/api/v1/admin/overview')->assertOk()->assertJsonStructure(['users', 'savings', 'transfers', 'alerts']);
 
-        $this->withToken($token)->getJson('/api/v1/admin/overview')->assertOk()->assertJsonStructure(['users', 'savings', 'transfers', 'alerts']);
+        // trusted device: no code next time
+        $this->app['auth']->forgetGuards();
+        $this->postJson('/api/v1/admin/auth/login', $creds, ['X-Admin-Device' => $ok->json('device_token')])
+            ->assertOk()->assertJsonStructure(['token'])->assertJsonMissingPath('challenge');
+    }
+
+    public function test_admin_password_reset_by_email_link(): void
+    {
+        Mail::fake();
+        Admin::create(['name' => 'Boss', 'email' => 'boss@mywallet.test', 'password' => 'ancien-mot-de-passe', 'role' => 'admin', 'status' => 'active']);
+
+        $this->postJson('/api/v1/admin/auth/password/forgot', ['email' => 'nobody@mywallet.test'])->assertOk()->assertJsonMissingPath('dev_token');
+        $token = $this->postJson('/api/v1/admin/auth/password/forgot', ['email' => 'boss@mywallet.test'])->assertOk()->json('dev_token');
+
+        $this->postJson('/api/v1/admin/auth/password/reset', ['email' => 'boss@mywallet.test', 'token' => 'wrong', 'password' => 'nouveau-mot-de-passe', 'password_confirmation' => 'nouveau-mot-de-passe'])
+            ->assertStatus(422)->assertJsonPath('error.code', 'RESET_TOKEN_INVALID');
+        $this->postJson('/api/v1/admin/auth/password/reset', ['email' => 'boss@mywallet.test', 'token' => $token, 'password' => 'nouveau-mot-de-passe', 'password_confirmation' => 'nouveau-mot-de-passe'])
+            ->assertOk();
+
+        $this->postJson('/api/v1/admin/auth/login', ['email' => 'boss@mywallet.test', 'password' => 'ancien-mot-de-passe'])->assertStatus(401);
+        $this->postJson('/api/v1/admin/auth/login', ['email' => 'boss@mywallet.test', 'password' => 'nouveau-mot-de-passe'])->assertOk()->assertJsonPath('verification_required', true);
+        // single use
+        $this->postJson('/api/v1/admin/auth/password/reset', ['email' => 'boss@mywallet.test', 'token' => $token, 'password' => 'encore-un-autre', 'password_confirmation' => 'encore-un-autre'])->assertStatus(422);
+    }
+
+    public function test_support_role_is_read_only_and_audit_can_be_filtered(): void
+    {
+        $support = Admin::create(['name' => 'S', 'email' => 's@mywallet.test', 'password' => 'xxxxxxxxxx', 'role' => 'support', 'status' => 'active']);
+        Sanctum::actingAs($support, ['admin']);
+        $user = User::factory()->create();
+
+        $this->getJson("/api/v1/admin/users/{$user->id}")->assertOk();
+        $this->postJson("/api/v1/admin/users/{$user->id}/suspend", ['reason' => 'test'])
+            ->assertStatus(403)->assertJsonPath('error.code', 'FORBIDDEN');
+        $this->assertSame('active', $user->fresh()->status);
+
+        $this->getJson('/api/v1/admin/audit?action=settings.update&per_page=5')->assertOk()->assertJsonPath('per_page', 5);
     }
 
     public function test_user_token_cannot_reach_admin_api(): void

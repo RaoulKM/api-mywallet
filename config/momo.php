@@ -22,5 +22,5 @@ return [
     ],
 
     // Polling : délai entre deux interrogations du statut (secondes)
-    'poll_interval' => (int) env('MOMO_POLL_INTERVAL', 15),
+    'poll_interval' => (int) env('MOMO_POLL_INTERVAL', 5),
 ];

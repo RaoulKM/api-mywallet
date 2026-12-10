@@ -42,14 +42,14 @@ class MoMoOperationService
         ]);
 
         try {
-            $accepted = $product === 'collection' ? $this->client->requestToPay($op) : $this->client->transfer($op);
+            [$accepted, $reason] = $product === 'collection' ? $this->client->requestToPay($op) : $this->client->transfer($op);
         } catch (\Throwable $e) {
             Log::error('MoMo initiate failed', ['op' => $op->id, 'error' => $e->getMessage()]);
-            $accepted = false;
+            [$accepted, $reason] = [false, 'MOMO_ERROR'];
         }
 
         if (! $accepted) {
-            $this->finalize($op, 'FAILED', null, 'REQUEST_REJECTED');
+            $this->finalize($op, 'FAILED', null, $reason ?? 'REQUEST_REJECTED');
 
             return $op->fresh();
         }
@@ -60,10 +60,16 @@ class MoMoOperationService
         return $op;
     }
 
-    /** Interroge MoMo et applique le statut. Sans danger si appelé deux fois (callback + polling). */
-    public function refresh(MoMoOperation $op): MoMoOperation
+    /**
+     * Asks MoMo for the status and applies it. Safe to call twice (callback + polling + client reads).
+     * $minInterval: skip the call if the operation was polled less than N seconds ago.
+     */
+    public function refresh(MoMoOperation $op, int $minInterval = 0): MoMoOperation
     {
         if ($op->isFinal()) {
+            return $op;
+        }
+        if ($minInterval > 0 && $op->last_polled_at && $op->last_polled_at->gt(now()->subSeconds($minInterval))) {
             return $op;
         }
 
@@ -71,17 +77,32 @@ class MoMoOperationService
         $op->update(['poll_count' => $op->poll_count + 1, 'last_polled_at' => now()]);
 
         $status = strtoupper($result['status'] ?? 'PENDING');
+        $ageMinutes = $op->created_at->diffInMinutes(now());
 
         if (in_array($status, ['SUCCESSFUL', 'FAILED', 'EXPIRED'], true)) {
             $this->finalize($op, $status, $result['financialTransactionId'] ?? null, $this->reason($result));
-        } elseif ($op->product === 'collection'
-            && $op->created_at->lt(now()->subMinutes((int) Settings::get('momo.poll_timeout_minutes', 10)))) {
-            // Collection sans réponse : on abandonne (le payeur n'a pas validé). Un versement (disbursement)
-            // n'est jamais clos par délai : on continue d'interroger MoMo jusqu'à un statut définitif.
-            $this->finalize($op, 'TIMEOUT', null, 'POLL_TIMEOUT');
+        } elseif ($status === 'NOT_FOUND' && $op->poll_count >= 3) {
+            // MoMo never registered the request: it can safely be closed as failed.
+            $this->finalize($op, 'FAILED', null, 'NOT_FOUND_AT_MOMO');
+        } elseif ($op->product === 'collection' && $ageMinutes >= (int) Settings::get('momo.poll_timeout_minutes', 5)) {
+            // Payer did not approve in time: no money was taken.
+            $this->finalize($op, 'TIMEOUT', null, 'APPROVAL_TIMEOUT');
+        } elseif ($op->product === 'disbursement' && $ageMinutes >= 24 * 60 && $status === 'PENDING') {
+            // A payout pending for 24 h is escalated to the back-office (no automatic decision: money may have left).
+            Log::warning('MoMo disbursement pending for 24h', ['op' => $op->id, 'ref' => $op->external_id]);
         }
 
         return $op->fresh();
+    }
+
+    /** Re-checks every unfinished MoMo operation of a business object (used when the app reads its status). */
+    public function refreshFor(\Illuminate\Database\Eloquent\Model $operable, int $minInterval = 3): void
+    {
+        MoMoOperation::where('operable_type', $operable->getMorphClass())
+            ->where('operable_id', $operable->getKey())
+            ->whereNotIn('status', MoMoOperation::FINAL_STATUSES)
+            ->get()
+            ->each(fn ($op) => $this->refresh($op, $minInterval));
     }
 
     private function finalize(MoMoOperation $op, string $status, ?string $financialId, ?string $reason): void

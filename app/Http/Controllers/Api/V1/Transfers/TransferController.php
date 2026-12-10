@@ -30,7 +30,7 @@ class TransferController extends Controller
             'amount' => (float) $data['amount'],
             'fee' => $fee,
             'total' => (float) $data['amount'] + $fee,
-            'currency' => config('momo.currency'),
+            'currency' => config('mywallet.currency'),
         ]);
     }
 
@@ -61,6 +61,13 @@ class TransferController extends Controller
     {
         if (! in_array($request->user()->id, [$transfer->sender_id, $transfer->recipient_id], true)) {
             throw new ApiException('NOT_FOUND');
+        }
+
+        if (! in_array($transfer->status, [Transfer::SUCCESSFUL, Transfer::FAILED, Transfer::EXPIRED, Transfer::REFUNDED, Transfer::REFUND_FAILED], true)) {
+            $momo = app(\App\Services\MoMo\MoMoOperationService::class);
+            $momo->refreshFor($transfer);
+            $transfer->refunds()->whereIn('status', ['pending', 'processing'])->get()->each(fn ($r) => $momo->refreshFor($r));
+            $transfer->refresh();
         }
 
         return new TransferResource($transfer->load('refunds'));

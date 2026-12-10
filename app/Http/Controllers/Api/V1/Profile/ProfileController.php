@@ -58,6 +58,19 @@ class ProfileController extends Controller
         return response()->json(['message' => __('messages.pin_changed')]);
     }
 
+    /** Bank-style balance reveal: the app hides amounts until the user types their PIN (4-6 digits). */
+    public function verifyPin(Request $request)
+    {
+        $data = $request->validate(['pin' => 'required|digits_between:4,6']);
+        $user = $request->user();
+        if (! $user->attemptPin($data['pin'])) {
+            $left = max(0, config('mywallet.pin.max_attempts') - $user->pin_failed_attempts);
+            throw new ApiException('INVALID_PIN', [], null, ['attempts_left' => $left]);
+        }
+
+        return response()->json(['verified' => true, 'message' => __('messages.pin_verified')]);
+    }
+
     /** Appareils connectés (jetons Sanctum). */
     public function sessions(Request $request)
     {
@@ -81,7 +94,7 @@ class ProfileController extends Controller
         return response()->json([
             'user' => new UserResource($user),
             'savings_total' => (float) $accounts->sum('balance'),
-            'currency' => config('momo.currency'),
+            'currency' => config('mywallet.currency'),
             'savings' => \App\Http\Resources\Savings\SavingsAccountResource::collection($accounts),
             'pending_operations' => SavingsTransaction::where('user_id', $user->id)->where('status', 'pending')->count()
                 + Transfer::where('sender_id', $user->id)->whereIn('status', [Transfer::PENDING, Transfer::COLLECTED, Transfer::DISBURSING, Transfer::REFUND_PENDING])->count(),

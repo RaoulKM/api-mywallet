@@ -24,4 +24,13 @@ return [
     'momo_transfer_in' => 'Transfert MyWallet de :name',
     'momo_refund' => 'Remboursement MyWallet :reference',
     'refund_reason_auto' => 'Versement au destinataire impossible après :attempts tentatives',
+    'admin_reset_link_sent' => "Si cette adresse appartient à un administrateur actif, un lien de réinitialisation a été envoyé.",
+    'admin_password_reset' => "Mot de passe mis à jour. Vous pouvez vous connecter.",
+    'admin_password_changed' => "Mot de passe modifié.",
+    'admin_reset_subject' => "Back-office MyWallet : réinitialisez votre mot de passe",
+    'admin_reset_mail' => "Bonjour :name,\n\nPour choisir un nouveau mot de passe du back-office MyWallet, ouvrez ce lien (valable 60 minutes) :\n:url\n\nSi vous n'êtes pas à l'origine de cette demande, ignorez cet e-mail.",
+    'pin_verified' => "PIN confirmé.",
+    'admin_code_subject' => "Back-office MyWallet : votre code de vérification",
+    'admin_code_mail' => "Bonjour :name,\n\nVotre code de vérification du back-office MyWallet est : :code\nIl est valable 10 minutes.\n\nSi vous n'avez pas tenté de vous connecter, changez votre mot de passe.",
+    'admin_code_resent' => "Un nouveau code a été envoyé.",
 ];

@@ -10,6 +10,7 @@ Route::middleware(['auth:sanctum', 'abilities:user'])->name('profile.')->group(f
     Route::patch('me', [ProfileController::class, 'update'])->name('update');
     Route::post('me/avatar', [ProfileController::class, 'avatar'])->name('avatar');
     Route::put('me/pin', [ProfileController::class, 'changePin'])->name('pin');
+    Route::post('me/pin/verify', [ProfileController::class, 'verifyPin'])->middleware('throttle:auth')->name('pin.verify');
     Route::get('me/sessions', [ProfileController::class, 'sessions'])->name('sessions');
     Route::delete('me/sessions/{id}', [ProfileController::class, 'revokeSession'])->name('sessions.revoke');
 });

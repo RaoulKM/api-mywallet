@@ -55,7 +55,7 @@ class TransferService
             'recipient_name' => $recipient?->full_name,
             'amount' => $amount,
             'fee' => $fee,
-            'currency' => config('momo.currency'),
+            'currency' => config('mywallet.currency'),
             'note' => $note,
             'status' => Transfer::PENDING,
         ]);

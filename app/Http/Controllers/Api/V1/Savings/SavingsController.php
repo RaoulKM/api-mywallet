@@ -39,7 +39,7 @@ class SavingsController extends Controller
 
         $account = $request->user()->savingsAccounts()->create([
             ...collect($data)->except('initial_deposit')->all(),
-            'currency' => config('momo.currency'),
+            'currency' => config('mywallet.currency'),
             'next_auto_deposit_on' => ! empty($data['auto_deposit_enabled'])
                 ? SavingsService::nextAutoDepositDate((int) $data['auto_deposit_day']) : null,
         ]);
@@ -127,6 +127,11 @@ class SavingsController extends Controller
     public function transaction(Request $request, string $reference)
     {
         $tx = $request->user()->savingsTransactions()->where('reference', $reference)->firstOrFail();
+        if ($tx->status === 'pending') {
+            // Do not wait for the background poller: ask MoMo now (at most every 3 s).
+            app(\App\Services\MoMo\MoMoOperationService::class)->refreshFor($tx);
+            $tx->refresh();
+        }
 
         return new SavingsTransactionResource($tx);
     }

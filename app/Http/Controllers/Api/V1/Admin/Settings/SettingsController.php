@@ -15,7 +15,7 @@ class SettingsController extends Controller
 {
     public function index()
     {
-        return response()->json(['settings' => Settings::all(), 'currency' => config('momo.currency'), 'momo_environment' => config('momo.environment')]);
+        return response()->json(['settings' => Settings::all(), 'currency' => config('mywallet.currency'), 'momo_currency' => config('momo.currency'), 'momo_environment' => config('momo.environment')]);
     }
 
     public function update(Request $request)

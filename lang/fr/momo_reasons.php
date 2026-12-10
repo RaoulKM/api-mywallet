@@ -1,0 +1,26 @@
+<?php
+
+return [
+    'APPROVAL_TIMEOUT' => "Le paiement n'a pas été confirmé sur le téléphone à temps. Aucun montant n'a été prélevé.",
+    'NOT_FOUND_AT_MOMO' => "Mobile Money n'a pas enregistré la demande. Aucun montant n'a été prélevé.",
+    'MOMO_UNREACHABLE' => 'Mobile Money est injoignable. Réessayez dans un instant.',
+    'MOMO_AUTH_ERROR' => 'La connexion à Mobile Money a échoué (configuration du service). Réessayez plus tard.',
+    'MOMO_ERROR' => 'Mobile Money a renvoyé une erreur. Réessayez.',
+    'REQUEST_REJECTED' => 'Mobile Money a refusé la demande.',
+    'APPROVAL_REJECTED' => 'Le paiement a été refusé sur le téléphone.',
+    'PAYER_NOT_FOUND' => "Ce numéro n'a pas de compte Mobile Money actif.",
+    'PAYEE_NOT_FOUND' => "Le numéro du bénéficiaire n'a pas de compte Mobile Money actif.",
+    'NOT_ENOUGH_FUNDS' => 'Solde Mobile Money insuffisant.',
+    'PAYER_LIMIT_REACHED' => 'Le plafond du compte Mobile Money est atteint.',
+    'PAYEE_NOT_ALLOWED_TO_RECEIVE' => 'Le compte du bénéficiaire ne peut pas recevoir ce paiement.',
+    'NOT_ALLOWED' => "Cette opération n'est pas autorisée par Mobile Money.",
+    'NOT_ALLOWED_TARGET_ENVIRONMENT' => 'Mauvais environnement Mobile Money (configuration).',
+    'INVALID_CALLBACK_URL_HOST' => 'Adresse de rappel invalide (configuration).',
+    'INVALID_CURRENCY' => 'Devise refusée par Mobile Money (configuration).',
+    'EXPIRED' => 'La demande a expiré avant confirmation.',
+    'TRANSACTION_CANCELED' => 'La transaction a été annulée.',
+    'INTERNAL_PROCESSING_ERROR' => "Mobile Money n'a pas pu traiter la transaction.",
+    'SERVICE_UNAVAILABLE' => 'Mobile Money est momentanément indisponible.',
+    'COULD_NOT_PERFORM_TRANSACTION' => "Mobile Money n'a pas pu effectuer la transaction.",
+    'default' => "L'opération Mobile Money a échoué.",
+];

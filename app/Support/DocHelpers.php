@@ -14,7 +14,7 @@ class DocHelpers
             },
             __("statuses.transfer.$s"),
         ];
-        $money = fn ($v, $c) => number_format((float) $v, $c === 'XAF' ? 0 : 2, ',', ' ').' '.($c === 'XAF' ? 'FCFA' : $c);
+        $money = fn ($v, $c) => number_format((float) $v, $c === 'XAF' ? 0 : 2, ',', ' ').' '.$c;
 
         return [$badge, $money];
     }

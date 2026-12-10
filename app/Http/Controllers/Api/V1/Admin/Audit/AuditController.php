@@ -17,8 +17,11 @@ use Illuminate\Http\Request;
 /** Administrator audit trail. */
 class AuditController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        return AdminAuditLog::with('admin:id,name')->latest('created_at')->paginate(50);
+        return AdminAuditLog::with('admin:id,name')
+            ->when($request->query('action'), fn ($q, $action) => $q->where('action', $action))
+            ->latest('created_at')
+            ->paginate(min(100, max(1, (int) $request->query('per_page', 50))));
     }
 }

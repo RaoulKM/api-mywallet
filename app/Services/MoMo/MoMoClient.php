@@ -28,15 +28,15 @@ class MoMoClient
             $this->log(null, $product, 'POST', "/$product/token/", null, $response, $started, redactBody: true);
 
             if (! $response->successful()) {
-                throw new RuntimeException("MoMo $product token error: HTTP ".$response->status());
+                throw new RuntimeException("MoMo $product token error: HTTP ".$response->status().' '.mb_substr($response->body(), 0, 200));
             }
 
             return $response->json('access_token');
         });
     }
 
-    /** Collection : demande de paiement au payeur. Retourne true si MoMo a accepté (202). */
-    public function requestToPay(MoMoOperation $op): bool
+    /** Collection: payment request to the payer. Returns [accepted (bool), failure reason or null]. */
+    public function requestToPay(MoMoOperation $op): array
     {
         return $this->initiate($op, '/collection/v1_0/requesttopay', [
             'amount' => $this->amount($op->amount),
@@ -48,8 +48,8 @@ class MoMoClient
         ]);
     }
 
-    /** Disbursement : virement vers un numéro MoMo. */
-    public function transfer(MoMoOperation $op): bool
+    /** Disbursement: payout to a MoMo number. Returns [accepted (bool), failure reason or null]. */
+    public function transfer(MoMoOperation $op): array
     {
         return $this->initiate($op, '/disbursement/v1_0/transfer', [
             'amount' => $this->amount($op->amount),
@@ -61,7 +61,11 @@ class MoMoClient
         ]);
     }
 
-    /** Statut d'une opération : ['status' => PENDING|SUCCESSFUL|FAILED…, 'financialTransactionId' => …, 'reason' => …] */
+    /**
+     * Reads an operation status from MoMo.
+     * Returns ['status' => PENDING|SUCCESSFUL|FAILED|..., 'financialTransactionId', 'reason', 'http' => code]
+     * or ['status' => 'NOT_FOUND'] when MoMo does not know the reference, or null on a network/auth error.
+     */
     public function status(MoMoOperation $op): ?array
     {
         $path = $op->product === 'collection'
@@ -71,46 +75,68 @@ class MoMoClient
         $started = microtime(true);
         try {
             $response = $this->http($op->product)->get($this->url($path));
-        } catch (ConnectionException $e) {
+        } catch (\Throwable $e) {
             $this->logError($op, 'GET', $path, null, $e, $started);
 
             return null;
         }
         $this->log($op, $op->product, 'GET', $path, null, $response, $started);
 
-        return $response->successful() ? $response->json() : null;
+        if ($response->status() === 404) {
+            return ['status' => 'NOT_FOUND', 'reason' => $response->json('code') ?? 'RESOURCE_NOT_FOUND', 'http' => 404];
+        }
+
+        return $response->successful() ? [...$response->json(), 'http' => $response->status()] : null;
     }
 
-    /** Solde du compte Disbursement (pour l'admin). */
-    public function balance(string $product = 'disbursement'): ?array
+    /** Account balance of a product (diagnostics / admin). Returns [http status, body]. */
+    public function balance(string $product = 'disbursement'): array
     {
         $path = "/$product/v1_0/account/balance";
         $started = microtime(true);
         $response = $this->http($product)->get($this->url($path));
         $this->log(null, $product, 'GET', $path, null, $response, $started);
 
-        return $response->successful() ? $response->json() : null;
+        return [$response->status(), $response->json() ?? $response->body()];
     }
 
-    private function initiate(MoMoOperation $op, string $path, array $body): bool
+    public function isConfigured(string $product): bool
+    {
+        $cfg = config("momo.$product");
+
+        return ! empty($cfg['subscription_key']) && ! empty($cfg['api_user']) && ! empty($cfg['api_key']);
+    }
+
+    public function callbackUrl(string $referenceId): ?string
+    {
+        $cb = config('momo.callback_base_url');
+
+        return $cb ? rtrim($cb, '/')."/api/v1/momo/callback/{$referenceId}" : null;
+    }
+
+    private function initiate(MoMoOperation $op, string $path, array $body): array
     {
         $headers = ['X-Reference-Id' => $op->reference_id];
-        if ($cb = config('momo.callback_base_url')) {
-            $headers['X-Callback-Url'] = rtrim($cb, '/')."/api/v1/momo/callback/{$op->reference_id}";
+        if ($cb = $this->callbackUrl($op->reference_id)) {
+            $headers['X-Callback-Url'] = $cb;
         }
 
         $started = microtime(true);
         try {
             $response = $this->http($op->product)->withHeaders($headers)->post($this->url($path), $body);
-        } catch (ConnectionException $e) {
+        } catch (\Throwable $e) {
             $this->logError($op, 'POST', $path, $body, $e, $started);
 
-            return false;
+            return [false, $e instanceof ConnectionException ? 'MOMO_UNREACHABLE' : 'MOMO_AUTH_ERROR'];
         }
         $this->log($op, $op->product, 'POST', $path, $body, $response, $started);
 
-        // 202 Accepted = demande prise en compte ; 409 = même X-Reference-Id déjà reçu (idempotence) → on poursuivra par polling
-        return $response->status() === 202 || $response->status() === 409;
+        // 202 Accepted = request taken; 409 = same X-Reference-Id already received (idempotent) -> continue by polling
+        if (in_array($response->status(), [202, 409], true)) {
+            return [true, null];
+        }
+
+        return [false, $response->json('code') ?? $response->json('message') ?? ('HTTP_'.$response->status())];
     }
 
     private function http(string $product)
@@ -129,7 +155,7 @@ class MoMoClient
     {
         $cfg = config("momo.$product");
         if (empty($cfg['subscription_key']) || empty($cfg['api_user']) || empty($cfg['api_key'])) {
-            throw new RuntimeException("Identifiants MoMo $product manquants dans .env");
+            throw new RuntimeException("Missing MoMo $product credentials in .env");
         }
 
         return $cfg;
