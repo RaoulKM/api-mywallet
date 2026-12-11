@@ -8,4 +8,5 @@ Route::name('savings.')->group(function () {
     Route::get('savings/{savings:id}', [SavingsController::class, 'show'])->name('show');
     Route::get('deposits', [SavingsController::class, 'deposits'])->name('deposits');
     Route::get('withdrawals', [SavingsController::class, 'withdrawals'])->name('withdrawals');
+    Route::get('savings-transactions/{reference}', [SavingsController::class, 'transaction'])->name('transactions.show');
 });

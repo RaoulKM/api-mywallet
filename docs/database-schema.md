@@ -192,3 +192,9 @@ stateDiagram-v2
 - **PIN oublié** : `sensitive_ops_locked_until = now + 24h` bloque transferts et retraits.
 - **Solde épargne** : mis à jour uniquement quand l'opération MoMo passe à `SUCCESSFUL` (dépôt) ; pour un retrait, le montant est réservé (débité) à la demande et recrédité si MoMo échoue.
 - **Paramètres** (`settings`) : `limits.transfer_max`, `limits.transfer_daily`, `limits.withdrawal_max`, `limits.deposit_min`, `fees.transfer_percent`, `momo.max_disbursement_attempts`, `momo.poll_timeout_minutes`.
+
+## user_notifications (11 Dec 2026)
+In-app notifications (bell + Notifications screen). `type` (transfer_success, transfer_received, transfer_failed, transfer_refunded, refund_failed, deposit_success, auto_deposit, auto_deposit_failed, withdrawal_success, withdrawal_failed, savings_unlock_soon, savings_unlocked, goal_progress, goal_reached, new_login, biometric_enabled, pin_changed, pin_reset), `category` (operations | savings | security), `data` JSON (placeholders), `reference` (operation), `read_at`. Texts rendered from lang/{en,fr}/notifications.php in the reader's locale. API: GET/POST /api/v1/notifications…
+
+## biometric_devices (11 Dec 2026)
+Fingerprint sign-in. `user_id`, `device_id` (unique per user), `device_name`, `secret_hash` (SHA-256 of a random 256-bit secret kept in the phone's secure storage behind the biometric check), `last_used_at`. Secret rotated on every fingerprint sign-in; all devices removed on PIN reset. API: POST /me/biometric (PIN), GET /me/biometric, DELETE /me/biometric/{device_id}, POST /auth/biometric/login. Transfers and withdrawals accept `device_id` + `biometric_secret` instead of `pin`.

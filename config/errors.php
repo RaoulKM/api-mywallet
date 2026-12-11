@@ -26,16 +26,19 @@ return [
 
     // ---------- Phone / OTP ----------
     'INVALID_PHONE' => ['status' => 422, 'en' => 'Invalid phone number.', 'fr' => 'Numéro de téléphone invalide.'],
+    'OPERATOR_NOT_SUPPORTED' => ['status' => 422, 'en' => 'Operator not supported yet. MyWallet only works with MTN Mobile Money numbers.', 'fr' => "Opérateur non pris en charge pour l'instant. MyWallet fonctionne uniquement avec les numéros MTN Mobile Money."],
     'INVALID_RECIPIENT_PHONE' => ['status' => 422, 'en' => 'Invalid recipient phone number.', 'fr' => 'Numéro du destinataire invalide.'],
     'OTP_COOLDOWN' => ['status' => 429, 'en' => 'Please wait before requesting a new code.', 'fr' => 'Veuillez patienter avant de redemander un code.'],
     'OTP_EXPIRED' => ['status' => 422, 'en' => 'This code has expired. Request a new one.', 'fr' => 'Code expiré. Demandez un nouveau code.'],
     'OTP_TOO_MANY_ATTEMPTS' => ['status' => 429, 'en' => 'Too many attempts. Request a new code.', 'fr' => 'Trop de tentatives. Demandez un nouveau code.'],
+    'SMS_SEND_FAILED' => ['status' => 503, 'en' => 'We could not send the SMS. Please try again in a moment.', 'fr' => "Impossible d'envoyer le SMS. Réessayez dans un instant."],
     'OTP_INVALID' => ['status' => 422, 'en' => 'Incorrect code.', 'fr' => 'Code incorrect.'],
     'VERIFICATION_EXPIRED' => ['status' => 422, 'en' => 'Verification expired. Please start again.', 'fr' => 'Vérification expirée. Recommencez.'],
 
     // ---------- Account / PIN ----------
     'PHONE_TAKEN' => ['status' => 409, 'en' => 'An account already exists with this number. Please sign in.', 'fr' => 'Un compte existe déjà avec ce numéro. Connectez-vous.'],
     'INVALID_CREDENTIALS' => ['status' => 401, 'en' => 'Incorrect phone number or PIN.', 'fr' => 'Numéro ou PIN incorrect.'],
+    'BIOMETRIC_INVALID' => ['status' => 401, 'en' => 'Fingerprint sign-in is no longer valid on this phone. Use your PIN, then enable it again.', 'fr' => "La connexion par empreinte n'est plus valide sur ce téléphone. Utilisez votre code, puis réactivez-la."],
     'INVALID_PIN' => ['status' => 422, 'en' => 'Incorrect PIN.', 'fr' => 'PIN incorrect.'],
     'PIN_LOCKED' => ['status' => 423, 'en' => 'Too many attempts. Try again after :time or use "Forgot PIN".', 'fr' => 'Trop d\'essais. Réessayez après :time ou utilisez « PIN oublié ».'],
     'IDENTITY_MISMATCH' => ['status' => 422, 'en' => 'The identity details do not match our records.', 'fr' => 'Les informations d\'identité ne correspondent pas.'],

@@ -7,8 +7,8 @@ return [
     'pin_reset_done' => 'PIN changed. For your security, transfers and withdrawals are blocked for 24 hours.',
     'pin_changed' => 'PIN changed.',
     'logged_out' => 'Signed out.',
-    'confirm_on_phone' => 'Approve the payment on your phone (MoMo).',
-    'transfer_confirm_on_phone' => 'Approve the payment on your phone (MoMo). The recipient will be credited automatically.',
+    'confirm_on_phone' => 'Approve the payment in the MTN MoMo prompt on your phone. If nothing shows up, dial *126# to approve the pending payment.',
+    'transfer_confirm_on_phone' => 'Approve the payment in the MTN MoMo prompt on your phone (or dial *126#). The recipient will be credited automatically.',
     'invitation_accepted' => 'Account activated. Sign in to set up two-factor authentication.',
     'transfer_retried' => 'Payout retried.',
     'refund_started' => 'Refund started.',
@@ -34,4 +34,8 @@ return [
     'admin_code_subject' => "MyWallet back-office: your verification code",
     'admin_code_mail' => "Hello :name,\n\nYour MyWallet back-office verification code is: :code\nIt is valid for 10 minutes.\n\nIf you did not try to sign in, change your password.",
     'admin_code_resent' => "A new code has been sent.",
+
+    'biometric_enabled' => 'Fingerprint sign-in enabled.',
+    'biometric_disabled' => 'Fingerprint sign-in disabled.',
+    'notifications_read' => 'All notifications marked as read.',
 ];

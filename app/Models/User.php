@@ -94,6 +94,16 @@ class User extends Authenticatable
         return $this->hasMany(SavingsTransaction::class);
     }
 
+    public function appNotifications(): HasMany
+    {
+        return $this->hasMany(UserNotification::class);
+    }
+
+    public function biometricDevices(): HasMany
+    {
+        return $this->hasMany(BiometricDevice::class);
+    }
+
     public function sentTransfers(): HasMany
     {
         return $this->hasMany(Transfer::class, 'sender_id');

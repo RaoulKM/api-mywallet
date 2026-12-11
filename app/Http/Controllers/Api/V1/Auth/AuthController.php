@@ -6,6 +6,7 @@ use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
 use App\Http\Resources\Auth\UserResource;
 use App\Models\User;
+use App\Services\Notifier;
 use App\Services\OtpService;
 use App\Support\Phone;
 use Illuminate\Http\Request;
@@ -13,7 +14,7 @@ use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
-    public function __construct(private OtpService $otp) {}
+    public function __construct(private OtpService $otp, private Notifier $notifier) {}
 
     /** Étape 1 (inscription, PIN oublié) : envoi d'un code SMS. */
     public function requestOtp(Request $request)
@@ -23,6 +24,9 @@ class AuthController extends Controller
             'purpose' => ['required', Rule::in(['signup', 'pin_reset'])],
         ]);
         $phone = $this->phone($data['phone']);
+        if ($data['purpose'] === 'signup') {
+            Phone::assertMtn($phone);
+        }
         $exists = User::where('phone', $phone)->exists();
 
         if ($data['purpose'] === 'signup' && $exists) {
@@ -117,8 +121,14 @@ class AuthController extends Controller
 
         $user->forceFill(['pin_failed_attempts' => 0, 'pin_locked_until' => null, 'last_login_at' => now()])->save();
 
+        // Security notification when this device name has never been used on the account
+        $device = $data['device_name'] ?? 'mobile';
+        if ($user->tokens()->exists() && ! $user->tokens()->where('name', $device)->exists()) {
+            $this->notifier->send($user, 'new_login', ['device' => $device]);
+        }
+
         return response()->json([
-            'token' => $user->createToken($data['device_name'] ?? 'mobile', ['user'])->plainTextToken,
+            'token' => $user->createToken($device, ['user'])->plainTextToken,
             'user' => new UserResource($user),
         ]);
     }
@@ -150,6 +160,8 @@ class AuthController extends Controller
             'sensitive_ops_locked_until' => now()->addHours(config('mywallet.pin_reset_lock_hours')),
         ])->save();
         $user->tokens()->delete(); // déconnexion de tous les appareils
+        $user->biometricDevices()->delete(); // l'empreinte devra être réactivée
+        $this->notifier->send($user, 'pin_reset');
 
         return response()->json([
             'message' => __('messages.pin_reset_done'),

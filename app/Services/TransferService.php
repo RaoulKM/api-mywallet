@@ -7,8 +7,10 @@ use App\Models\MoMoOperation;
 use App\Models\Transfer;
 use App\Models\User;
 use App\Services\MoMo\MoMoOperationService;
+use App\Services\Notifier;
 use App\Support\Reference;
 use App\Support\Settings;
+
 
 class TransferService
 {
@@ -85,6 +87,9 @@ class TransferService
                     'failure_reason' => $op->reason,
                     'completed_at' => now(),
                 ]);
+                app(Notifier::class)->send($transfer->sender, 'transfer_failed', [
+                    'amount' => $transfer->amount, 'name' => $this->recipientLabel($transfer),
+                ], $transfer->reference);
             }
 
             return;
@@ -96,6 +101,13 @@ class TransferService
         }
         if ($op->status === 'SUCCESSFUL') {
             $transfer->update(['status' => Transfer::SUCCESSFUL, 'failure_reason' => null, 'completed_at' => now()]);
+            $notifier = app(Notifier::class);
+            $notifier->send($transfer->sender, 'transfer_success', [
+                'amount' => $transfer->amount, 'name' => $this->recipientLabel($transfer),
+            ], $transfer->reference);
+            $notifier->send($transfer->recipient, 'transfer_received', [
+                'amount' => $transfer->amount, 'name' => $transfer->sender?->full_name ?? $transfer->sender_msisdn,
+            ], $transfer->reference);
 
             return;
         }
@@ -119,6 +131,11 @@ class TransferService
         $this->momo->start($transfer, 'disbursement', $transfer->recipient_msisdn, $transfer->amount, $transfer->reference,
             attempt: $transfer->disbursement_attempts,
             message: __('messages.momo_transfer_in', ['name' => $transfer->sender->first_name], $transfer->recipient?->locale));
+    }
+
+    private function recipientLabel(Transfer $transfer): string
+    {
+        return $transfer->recipient_name ?: $transfer->recipient?->full_name ?: '+'.$transfer->recipient_msisdn;
     }
 
     /** Relance manuelle par un admin (fonds collectés mais non versés). */

@@ -54,6 +54,7 @@ class ProfileController extends Controller
             throw new ApiException('INVALID_PIN');
         }
         $request->user()->update(['pin' => $data['pin']]);
+        app(\App\Services\Notifier::class)->send($request->user(), 'pin_changed');
 
         return response()->json(['message' => __('messages.pin_changed')]);
     }
@@ -98,6 +99,7 @@ class ProfileController extends Controller
             'savings' => \App\Http\Resources\Savings\SavingsAccountResource::collection($accounts),
             'pending_operations' => SavingsTransaction::where('user_id', $user->id)->where('status', 'pending')->count()
                 + Transfer::where('sender_id', $user->id)->whereIn('status', [Transfer::PENDING, Transfer::COLLECTED, Transfer::DISBURSING, Transfer::REFUND_PENDING])->count(),
+            'unread_notifications' => $user->appNotifications()->whereNull('read_at')->count(),
             'recent' => app(\App\Http\Controllers\Api\V1\History\HistoryController::class)->items($user, [], 5),
         ]);
     }

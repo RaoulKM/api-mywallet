@@ -101,6 +101,10 @@ Aucun SMS réel n'est envoyé : `LogSmsSender` écrit le code dans `storage/logs
 | Historique | `GET history?type=&status=&from=&to=` |
 | Documents | `GET receipts/{ref}?format=pdf|html`, `GET statements?from=&to=&format=pdf|csv` |
 | Callback MoMo | `PUT/POST momo/callback/{referenceId}` |
+| Notifications | `GET notifications?filter=all|unread|operations|savings|security`, `GET notifications/unread-count`, `POST notifications/{id}/read`, `POST notifications/read-all`, `DELETE notifications/{id}` |
+| Empreinte digitale | `POST me/biometric` (PIN → secret de l'appareil), `GET me/biometric`, `DELETE me/biometric/{device_id}`, `POST auth/biometric/login` (numéro + device_id + secret, secret renouvelé à chaque connexion). Transferts et retraits acceptent `device_id` + `biometric_secret` à la place du `pin`. |
+
+**Notifications** : créées automatiquement (transfert réussi / reçu / non abouti / remboursé, versement et versement automatique, retrait, objectif 50 %, 75 % et atteint, nouvelle connexion, code modifié, empreinte activée). Rappels de déblocage des épargnes bloquées (J-3 et jour J) par la commande planifiée `savings:unlock-reminders` (08:05, Douala) : le `schedule:run` doit tourner (cron).
 
 **Transfert automatique** : requesttopay au payeur (montant + frais) → si SUCCESSFUL, versement automatique au destinataire → en cas d'échec, nouvelle tentative (3 max, réglable) → sinon remboursement automatique de l'expéditeur (3 tentatives) → sinon `refund_failed`, relance depuis le back-office.
 

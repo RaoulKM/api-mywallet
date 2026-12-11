@@ -8,6 +8,7 @@ use App\Http\Resources\Savings\SavingsAccountResource;
 use App\Http\Resources\Savings\SavingsTransactionResource;
 use App\Models\SavingsAccount;
 use App\Services\SavingsService;
+use App\Support\Phone;
 use Illuminate\Http\Request;
 
 class SavingsController extends Controller
@@ -105,6 +106,7 @@ class SavingsController extends Controller
     {
         $this->own($request, $savings);
         $data = $request->validate(['amount' => 'required|numeric|min:1']);
+        Phone::assertMtn($request->user()->phone);
         $tx = $this->savings->deposit($request->user(), $savings, (float) $data['amount']);
 
         return (new SavingsTransactionResource($tx))->additional([
@@ -115,10 +117,8 @@ class SavingsController extends Controller
     public function withdraw(Request $request, SavingsAccount $savings)
     {
         $this->own($request, $savings);
-        $data = $request->validate(['amount' => 'required|numeric|min:1', 'pin' => 'required|digits_between:4,6']);
-        if (! $request->user()->checkPin($data['pin'])) {
-            throw new ApiException('INVALID_PIN');
-        }
+        $data = \App\Support\Confirm::fromRequest($request, ['amount' => 'required|numeric|min:1']);
+        Phone::assertMtn($request->user()->phone);
         $tx = $this->savings->withdraw($request->user(), $savings, (float) $data['amount']);
 
         return (new SavingsTransactionResource($tx))->response()->setStatusCode(202);

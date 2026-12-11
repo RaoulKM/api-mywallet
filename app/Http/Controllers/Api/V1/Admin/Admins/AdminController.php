@@ -4,10 +4,12 @@ namespace App\Http\Controllers\Api\V1\Admin\Admins;
 
 use App\Exceptions\ApiException;
 use App\Http\Controllers\Controller;
+use App\Mail\BrandedMail;
 use App\Models\Admin;
 use App\Models\AdminAuditLog;
 use App\Support\Settings;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
 /** Back-office team: list, invite, disable. */
@@ -31,8 +33,25 @@ class AdminController extends Controller
             'invited_by' => $request->user()->id,
         ]);
         AdminAuditLog::record($request->user(), 'admin.invite', $admin, ['email' => $admin->email, 'role' => $admin->role]);
+        $this->sendInvitation($admin, $request->user());
 
         return response()->json(['admin' => $admin, 'invitation_token' => $admin->invitation_token], 201);
+    }
+
+    /** E-mails the invitation link; a mail failure must not cancel the invitation (the link is also returned). */
+    private function sendInvitation(Admin $admin, Admin $inviter): void
+    {
+        $url = rtrim(config('mywallet.admin_url'), '/').'/invitation?'.http_build_query(['token' => $admin->invitation_token]);
+        try {
+            Mail::to($admin->email)->send(new BrandedMail('admin_invite', [
+                'name' => $admin->name,
+                'inviter' => $inviter->name,
+                'role' => __('mail.roles.'.$admin->role),
+                'url' => $url,
+            ]));
+        } catch (\Throwable $e) {
+            report($e);
+        }
     }
 
     public function disable(Request $request, Admin $admin)

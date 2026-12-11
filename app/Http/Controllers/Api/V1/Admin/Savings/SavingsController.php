@@ -50,4 +50,20 @@ class SavingsController extends Controller
             ->when($f['status'] ?? null, fn ($q, $v) => $q->where('status', $v))
             ->latest()->paginate(25);
     }
+
+    /** Détail d'un dépôt ou d'un retrait : client, épargne, appels MoMo liés. */
+    public function transaction(string $reference)
+    {
+        $tx = SavingsTransaction::with([
+            'user:id,first_name,last_name,phone,email,status',
+            'savingsAccount:id,name,type,balance,goal_amount,unlock_date,status',
+            'momoOperations.logs',
+        ])->where('reference', $reference)->firstOrFail();
+
+        $reason = $tx->failure_reason;
+
+        return $tx->toArray() + [
+            'failure_message' => $reason && config("errors.$reason") ? \App\Exceptions\ApiException::message($reason) : null,
+        ];
+    }
 }

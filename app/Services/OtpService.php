@@ -21,8 +21,8 @@ class OtpService
             throw new ApiException('OTP_COOLDOWN');
         }
 
-        $code = str_pad((string) random_int(0, 10 ** $cfg['length'] - 1), $cfg['length'], '0', STR_PAD_LEFT);
-        OtpCode::create([
+        $code = $this->newCode($cfg['length']);
+        $otp = OtpCode::create([
             'phone' => $phone,
             'purpose' => $purpose,
             'code_hash' => Hash::make($code),
@@ -30,9 +30,30 @@ class OtpService
             'ip_address' => request()?->ip(),
         ]);
 
-        $this->sms->send($phone, __('messages.otp_sms', ['code' => $code, 'minutes' => $cfg['ttl_minutes']]));
+        try {
+            $this->sms->send($phone, __('messages.otp_sms', ['code' => $code, 'minutes' => $cfg['ttl_minutes']]));
+        } catch (\Throwable $e) {
+            report($e);
+            $otp->delete(); // no cooldown for a code that never left
+            throw new ApiException('SMS_SEND_FAILED');
+        }
 
         return $code;
+    }
+
+    /**
+     * SMS service off (SMS_ENABLED=false): fixed code SMS_DEFAULT_CODE, so tests and demos need no phone.
+     * SMS service on: random code, sent for real.
+     */
+    private function newCode(int $length): string
+    {
+        if (! config('mywallet.sms.enabled')) {
+            $default = preg_replace('/\D/', '', config('mywallet.sms.default_code'));
+
+            return str_pad(substr($default, 0, $length), $length, '0', STR_PAD_LEFT);
+        }
+
+        return str_pad((string) random_int(0, 10 ** $length - 1), $length, '0', STR_PAD_LEFT);
     }
 
     /** Vérifie le code et retourne un jeton à usage unique pour l'étape suivante. */

@@ -7,8 +7,8 @@ return [
     'pin_reset_done' => 'PIN modifié. Par sécurité, transferts et retraits sont bloqués pendant 24 h.',
     'pin_changed' => 'PIN modifié.',
     'logged_out' => 'Déconnecté.',
-    'confirm_on_phone' => 'Validez le paiement sur votre téléphone (MoMo).',
-    'transfer_confirm_on_phone' => 'Validez le paiement sur votre téléphone (MoMo). Le destinataire sera crédité automatiquement.',
+    'confirm_on_phone' => "Validez le paiement dans la fenêtre MTN MoMo sur votre téléphone. Si rien ne s'affiche, composez *126# pour approuver le paiement en attente.",
+    'transfer_confirm_on_phone' => "Validez le paiement dans la fenêtre MTN MoMo sur votre téléphone (sinon composez *126#). Le destinataire sera crédité automatiquement.",
     'invitation_accepted' => 'Compte activé. Connectez-vous pour configurer la double authentification.',
     'transfer_retried' => 'Versement relancé.',
     'refund_started' => 'Remboursement lancé.',
@@ -33,4 +33,8 @@ return [
     'admin_code_subject' => "Back-office MyWallet : votre code de vérification",
     'admin_code_mail' => "Bonjour :name,\n\nVotre code de vérification du back-office MyWallet est : :code\nIl est valable 10 minutes.\n\nSi vous n'avez pas tenté de vous connecter, changez votre mot de passe.",
     'admin_code_resent' => "Un nouveau code a été envoyé.",
+
+    'biometric_enabled' => 'Connexion par empreinte activée.',
+    'biometric_disabled' => 'Connexion par empreinte désactivée.',
+    'notifications_read' => 'Toutes les notifications sont lues.',
 ];

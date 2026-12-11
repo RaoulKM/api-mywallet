@@ -8,6 +8,7 @@ use App\Models\MoMoOperation;
 use App\Models\Refund;
 use App\Models\Transfer;
 use App\Services\MoMo\MoMoOperationService;
+use App\Services\Notifier;
 use App\Support\Reference;
 use App\Support\Settings;
 
@@ -62,6 +63,7 @@ class RefundService
         if ($op->status === 'SUCCESSFUL') {
             $refund->update(['status' => 'successful', 'completed_at' => now()]);
             $refund->transfer->update(['status' => Transfer::REFUNDED, 'completed_at' => now()]);
+            app(Notifier::class)->send($refund->transfer->sender, 'transfer_refunded', ['amount' => $refund->amount], $refund->transfer->reference);
 
             return;
         }
@@ -71,6 +73,7 @@ class RefundService
         } else {
             $refund->update(['status' => 'failed', 'reason' => trim(($refund->reason ? $refund->reason.' | ' : '').'MoMo: '.$op->reason)]);
             $refund->transfer->update(['status' => Transfer::REFUND_FAILED]);
+            app(Notifier::class)->send($refund->transfer->sender, 'refund_failed', ['amount' => $refund->amount], $refund->transfer->reference);
         }
     }
 

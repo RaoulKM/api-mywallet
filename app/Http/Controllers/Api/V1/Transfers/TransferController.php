@@ -22,6 +22,7 @@ class TransferController extends Controller
     {
         $data = $request->validate(['recipient_phone' => 'required|string', 'amount' => 'required|numeric|min:1']);
         $phone = Phone::normalize($data['recipient_phone']);
+        Phone::assertMtn($phone, 'recipient_phone');
         $recipient = User::where('phone', $phone)->where('status', 'active')->first();
         $fee = $this->transfers->fee((float) $data['amount']);
 
@@ -47,6 +48,7 @@ class TransferController extends Controller
         if (! Phone::isValid($phone)) {
             throw new ApiException('INVALID_RECIPIENT_PHONE');
         }
+        Phone::assertMtn($phone, 'recipient_phone');
         if ($phone === $request->user()->phone) {
             throw new ApiException('SELF_TRANSFER');
         }
@@ -83,20 +85,19 @@ class TransferController extends Controller
 
     public function store(Request $request)
     {
-        $data = $request->validate([
+        // PIN, or fingerprint (device_id + biometric_secret)
+        $data = \App\Support\Confirm::fromRequest($request, [
             'recipient_phone' => 'required|string',
             'amount' => 'required|numeric|min:1',
             'note' => 'nullable|string|max:140',
-            'pin' => 'required|digits_between:4,6',
         ]);
-        if (! $request->user()->checkPin($data['pin'])) {
-            throw new ApiException('INVALID_PIN');
-        }
         $phone = Phone::normalize($data['recipient_phone']);
         if (! Phone::isValid($phone)) {
             throw new ApiException('INVALID_RECIPIENT_PHONE');
         }
+        Phone::assertMtn($phone, 'recipient_phone');
 
+        Phone::assertMtn($request->user()->phone);
         $transfer = $this->transfers->create($request->user(), $phone, (float) $data['amount'], $data['note'] ?? null);
 
         return (new TransferResource($transfer))->additional([

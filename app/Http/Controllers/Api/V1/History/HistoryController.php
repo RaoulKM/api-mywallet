@@ -19,6 +19,7 @@ class HistoryController extends Controller
             'status' => 'nullable|string',
             'from' => 'nullable|date',
             'to' => 'nullable|date',
+            'q' => 'nullable|string|max:100',
             'per_page' => 'nullable|integer|between:1,100',
             'page' => 'nullable|integer|min:1',
         ]);
@@ -29,7 +30,25 @@ class HistoryController extends Controller
         return response()->json([
             'data' => $all->forPage($page, $perPage)->values(),
             'meta' => ['total' => $all->count(), 'page' => $page, 'per_page' => $perPage],
+            'summary' => $this->monthSummary($request->user()),
         ]);
+    }
+
+    /** Résumé du mois en cours (cartes de l'historique web) : entrées, sorties, nombre d'opérations, frais. */
+    private function monthSummary(User $user): array
+    {
+        $month = $this->items($user, ['from' => now()->startOfMonth()->toDateString()]);
+        $ok = $month->where('status', 'successful');
+        $in = $ok->whereIn('type', ['deposit', 'transfer_in'])->sum('amount');
+        $out = $ok->whereIn('type', ['withdrawal', 'transfer_out'])->sum('amount');
+
+        return [
+            'month' => now()->startOfMonth()->toDateString(),
+            'in' => (float) $in,
+            'out' => (float) $out,
+            'count' => $month->count(),
+            'fees' => (float) $ok->where('type', 'transfer_out')->sum('fee'),
+        ];
     }
 
     public function items(User $user, array $f, ?int $limit = null): Collection
@@ -78,6 +97,13 @@ class HistoryController extends Controller
 
         if (! empty($f['status'])) {
             $items = $items->where('status', $f['status']);
+        }
+        if (! empty($f['q'])) {
+            // Recherche simple (libellé, référence, montant), indépendante de la base de données.
+            $needle = mb_strtolower(trim($f['q']));
+            $digits = preg_replace('/\D/', '', $needle);
+            $items = $items->filter(fn ($i) => str_contains(mb_strtolower($i['label'].' '.$i['reference']), $needle)
+                || ($digits !== '' && str_contains((string) (int) $i['amount'], $digits)));
         }
         $items = $items->sortByDesc('created_at')->values();
 

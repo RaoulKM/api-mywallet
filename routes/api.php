@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::prefix('v1')->name('v1.')->group(function () {
-    foreach (['auth', 'profile', 'savings', 'transfers', 'history', 'documents', 'momo'] as $module) {
+    foreach (['auth', 'profile', 'savings', 'transfers', 'history', 'documents', 'momo', 'notifications'] as $module) {
         require __DIR__."/api/v1/{$module}.php";
     }
 

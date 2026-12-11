@@ -6,6 +6,7 @@ use App\Models\Refund;
 use App\Models\SavingsTransaction;
 use App\Models\Transfer;
 use App\Models\User;
+use App\Services\Sms\HttpSmsSender;
 use App\Services\Sms\LogSmsSender;
 use App\Services\Sms\SmsSender;
 use Illuminate\Cache\RateLimiting\Limit;
@@ -19,8 +20,8 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Remplacer par un vrai fournisseur SMS (Twilio, Orange SMS API, Firebase…) en production.
-        $this->app->bind(SmsSender::class, LogSmsSender::class);
+        // SMS_ENABLED=true: real SMS through the HTTP gateway; false: written to the log only (default code).
+        $this->app->bind(SmsSender::class, fn () => config('mywallet.sms.enabled') ? new HttpSmsSender : new LogSmsSender);
     }
 
     public function boot(): void

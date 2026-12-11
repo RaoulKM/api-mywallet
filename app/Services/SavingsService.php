@@ -8,6 +8,7 @@ use App\Models\SavingsAccount;
 use App\Models\SavingsTransaction;
 use App\Models\User;
 use App\Services\MoMo\MoMoOperationService;
+use App\Services\Notifier;
 use App\Support\Reference;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
@@ -91,6 +92,8 @@ class SavingsService
         }
         $ok = $op->status === 'SUCCESSFUL';
 
+        $before = (float) SavingsAccount::whereKey($tx->savings_account_id)->value('balance');
+
         DB::transaction(function () use ($tx, $op, $ok) {
             $account = SavingsAccount::whereKey($tx->savings_account_id)->lockForUpdate()->first();
 
@@ -108,6 +111,49 @@ class SavingsService
                 'completed_at' => now(),
             ]);
         });
+
+        $this->notifyResult($tx->fresh(['savingsAccount', 'user']), $ok, $before);
+    }
+
+    /** Notification after a deposit / withdrawal, plus goal milestones (50 %, 75 %, reached). */
+    private function notifyResult(SavingsTransaction $tx, bool $ok, float $before): void
+    {
+        $notifier = app(Notifier::class);
+        $account = $tx->savingsAccount;
+        $data = ['amount' => $tx->amount, 'savings' => $account->name];
+
+        if ($tx->type === 'withdrawal') {
+            $notifier->send($tx->user, $ok ? 'withdrawal_success' : 'withdrawal_failed', $data, $tx->reference);
+
+            return;
+        }
+        if (! $ok) {
+            if ($tx->is_auto) {
+                $notifier->send($tx->user, 'auto_deposit_failed', $data, $tx->reference);
+            }
+
+            return;
+        }
+        $notifier->send($tx->user, $tx->is_auto ? 'auto_deposit' : 'deposit_success', $data, $tx->reference);
+
+        $goal = (float) $account->goal_amount;
+        if ($goal <= 0) {
+            return;
+        }
+        $after = (float) $account->balance;
+        if ($before < $goal && $after >= $goal) {
+            $notifier->send($tx->user, 'goal_reached', ['savings' => $account->name, 'goal' => $goal]);
+
+            return;
+        }
+        foreach ([75, 50] as $step) {
+            $mark = $goal * $step / 100;
+            if ($before < $mark && $after >= $mark) {
+                $notifier->send($tx->user, 'goal_progress', ['savings' => $account->name, 'percent' => $step, 'left' => $goal - $after]);
+
+                return;
+            }
+        }
     }
 
     /** Calcule la prochaine date de dépôt automatique. */

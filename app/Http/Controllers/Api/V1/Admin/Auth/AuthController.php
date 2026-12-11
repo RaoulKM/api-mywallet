@@ -10,6 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use App\Mail\BrandedMail;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
@@ -95,8 +96,7 @@ class AuthController extends Controller
     private function newCode(Admin $admin): string
     {
         $code = (string) random_int(100000, 999999);
-        Mail::raw(__('messages.admin_code_mail', ['name' => $admin->name, 'code' => $code]),
-            fn ($m) => $m->to($admin->email)->subject(__('messages.admin_code_subject')));
+        Mail::to($admin->email)->send(new BrandedMail('admin_code', ['name' => $admin->name, 'code' => $code]));
 
         return $code;
     }
@@ -196,9 +196,7 @@ class AuthController extends Controller
             ['token' => Hash::make($token), 'created_at' => now()]
         );
         $url = self::resetUrl($admin, $token);
-        Mail::raw(__('messages.admin_reset_mail', ['name' => $admin->name, 'url' => $url]), function ($m) use ($admin) {
-            $m->to($admin->email)->subject(__('messages.admin_reset_subject'));
-        });
+        Mail::to($admin->email)->send(new BrandedMail('admin_reset', ['name' => $admin->name, 'url' => $url]));
 
         return $token;
     }

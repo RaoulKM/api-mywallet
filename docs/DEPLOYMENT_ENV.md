@@ -59,8 +59,15 @@ Les deux apps Next.js appellent l'API **via leur propre serveur** (`/api/*` est 
 | Variable | Exemple | Obligatoire | Rôle |
 |---|---|---|---|
 | `OTP_EXPOSE_IN_RESPONSE` | `false` | oui | **Toujours `false` en production** (sinon le code OTP est renvoyé dans la réponse) |
+| `SMS_ENABLED` | `true` | oui | `false` : aucun SMS, tous les codes valent `SMS_DEFAULT_CODE` (tests, démo). `true` : code aléatoire envoyé par SMS. **`true` en production réelle.** |
+| `SMS_DEFAULT_CODE` | `123456` | si `SMS_ENABLED=false` | Code unique accepté quand le service SMS est coupé (6 chiffres) |
+| `MTN_ONLY` | `true` | non | `true` : seuls les numéros MTN Mobile Money sont acceptés (erreur `OPERATOR_NOT_SUPPORTED`). `false` : contrôle coupé (numéros de test du sandbox). |
+| `MTN_PREFIXES` | `67,650,651,652,653,654,680,681,682,683,684` | non | Débuts de numéro (après 237) reconnus comme MTN Cameroun. |
+| `SMS_API_URL` | `https://…/send` | si `SMS_ENABLED=true` | Adresse de la passerelle SMS (POST JSON `to`, `from`, `message`) |
+| `SMS_API_TOKEN` | *(secret)* | si `SMS_ENABLED=true` | Jeton envoyé en `Authorization: Bearer` |
+| `SMS_SENDER_ID` | `MyWallet` | non | Nom d'expéditeur affiché sur le téléphone |
 
-Aucun SMS réel n'est envoyé aujourd'hui (`LogSmsSender`). Avant la production, branchez un fournisseur SMS en implémentant `App\Services\Sms\SmsSender` ; ses clés s'ajouteront ici (ex. `SMS_PROVIDER`, `SMS_API_KEY`, `SMS_SENDER_ID`).
+Si la passerelle de votre fournisseur attend un autre format, seule la classe `App\Services\Sms\HttpSmsSender` est à adapter. En cas d'échec d'envoi, l'API répond `SMS_SEND_FAILED` (503) et le code n'est pas enregistré.
 
 ### MTN Mobile Money
 
@@ -114,6 +121,10 @@ CACHE_STORE=database
 SESSION_DRIVER=database
 
 OTP_EXPOSE_IN_RESPONSE=false
+SMS_ENABLED=true
+SMS_API_URL=
+SMS_API_TOKEN=
+SMS_SENDER_ID=MyWallet
 
 MOMO_TARGET_ENVIRONMENT=mtncameroon
 MOMO_BASE_URL=https://proxy.momoapi.mtn.com
